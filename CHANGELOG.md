@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.2
+- Fix: *Delete Session* failed with "CLAUDE_DIR is not defined" (a mistake from splitting the code in 0.11.0).
+- The lint step now also checks for undefined names, so this kind of mistake is caught in CI.
+
 ## 0.11.1
 - New Marketplace description and README opening that lead with what sets the extension apart: handing a session to a teammate, follow-up reminders, the standup-ready daily summary and relinking moved folders. No code changes.
 
