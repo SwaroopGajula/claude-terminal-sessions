@@ -5,6 +5,9 @@ const fs = require('fs');
 const running = require('./running');
 const followups = require('./followups');
 const marks = require('./marks');
+const path = require('path');
+const backup = require('./backup');
+const move = require('./move');
 const { PROJECTS_DIR, cache, detailCache, EDIT_TOOLS, textOf, cleanPrompt, parseSession, fmtTime, getDetails, parseDetails, decodeDirName, truncate, loadSessions, relTime, dateBucket, shortPath, mdEscape, setNamesState, setResumeCommand } = require('./sessions');
 const { SCHEME, docProvider, openConversation, usageConfig, usageSummary, showCost, costLabel, updateCompactRange, contextInfo, contextHigh, contextShort, contextLong, IS_WIN, TRASH, REVEAL, resumeCommand, sessionFrom, sessionsFrom } = require('./ui');
 const { SessionsProvider, childItem, FOLLOWUPS_KEY, MARKS_KEY, SHOW_ARCHIVED_KEY } = require('./tree');
@@ -29,7 +32,28 @@ function activate(context) {
   const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
 
 
-  const launch = (s, { fork = false, cwd } = {}) => {
+  // Resume in Anthropic's Claude Code panel instead of a terminal. Uses the extension's own link route
+  // (vscode://anthropic.claude-code/open?session=<id>), which isn't documented, so anything unusual falls back.
+  const openInPanel = (s) => {
+    if (!vscode.extensions.getExtension('anthropic.claude-code')) {
+      vscode.window.setStatusBarMessage('Claude Code extension not installed: resuming in a terminal', 5000);
+      return false;
+    }
+    // The panel lists sessions of the folder open in this window.
+    if (!(vscode.workspace.workspaceFolders || []).some((f) => move.isInside(s.cwd, f.uri.fsPath))) {
+      vscode.window.setStatusBarMessage(`${path.basename(s.cwd)} isn't open in this window: resuming in a terminal`, 5000);
+      return false;
+    }
+    vscode.env.openExternal(vscode.Uri.parse(`${vscode.env.uriScheme}://anthropic.claude-code/open?session=${encodeURIComponent(s.id)}`));
+    return true;
+  };
+
+  const launch = (s, { fork = false, cwd, where } = {}) => {
+    if (s.backup) {
+      // Claude Code deleted this session; put the extension's backup back so it can be resumed.
+      try { backup.restore(s.file); } catch (e) { vscode.window.showErrorMessage(`Could not restore the session: ${e.message}`); return; }
+      provider.refresh();
+    }
     const dir = cwd || s.cwd;
     if (!fs.existsSync(dir)) {
       vscode.window.showErrorMessage(`Folder no longer exists: ${dir}`, 'Relink Folder…').then((pick) => {
@@ -37,6 +61,8 @@ function activate(context) {
       });
       return;
     }
+    const inPanel = !fork && (where || vscode.workspace.getConfiguration('claudeSessions').get('resumeIn', 'terminal')) === 'claudeCodePanel';
+    if (inPanel && openInPanel(s)) return;
     const bin = vscode.workspace.getConfiguration('claudeSessions').get('claudeCommand', 'claude');
     const term = vscode.window.createTerminal({
       name: `${fork ? 'Fork' : 'Claude'}: ${truncate(s.title, 30)}`,
@@ -101,6 +127,7 @@ function activate(context) {
   require('./cmd-share')(app);
   require('./cmd-diffs')(app);
   require('./cmd-move')(app);
+  require('./cmd-keep')(app);
   require('./alerts')(app);
 
   // Auto-refresh when session files change (debounced).

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.0
+- **Keep sessions longer.** *Keep Sessions For…* changes how long Claude Code keeps sessions (`cleanupPeriodDays`, 30 days by default), keeping your other settings. A daily warning lists sessions about to be deleted.
+- **Backups** (`claudeSessions.backup`: pinned or all sessions) copy sessions outside Claude Code's folder. Sessions Claude Code deleted stay listed (💾 backup) and are restored when resumed. *Back Up All Sessions Now* makes a one-time copy; *Delete Session* removes backups too.
+- **Resume in Claude Code Panel** (right-click, or `claudeSessions.resumeIn`) opens a session in Anthropic's Claude Code extension instead of a terminal, falling back to a terminal when that isn't possible.
+
 ## 0.11.2
 - Fix: *Delete Session* failed with "CLAUDE_DIR is not defined" (a mistake from splitting the code in 0.11.0).
 - The lint step now also checks for undefined names, so this kind of mistake is caught in CI.

@@ -232,6 +232,7 @@ module.exports = function register(app) {
         path.join(path.dirname(s.file), s.id), // subagent transcripts and large tool results
         path.join(CLAUDE_DIR, 'file-history', s.id), // file backups used by /rewind
         path.join(CLAUDE_DIR, 'session-env', s.id),
+        ...require('./backup').backupPathsFor(s.id), // this extension's own backups
       ];
       try {
         for (const t of targets) {

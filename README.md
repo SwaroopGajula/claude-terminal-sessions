@@ -139,6 +139,19 @@ Claude Code finds a session through the folder it started in. To change that fol
   in it, or inside it, is moved in one go
 - A session that is open in a terminal can't be moved; exit Claude there first
 
+### Keep sessions after Claude Code deletes them
+Claude Code deletes sessions it hasn't used for `cleanupPeriodDays` (30 days by default). Two ways to keep them:
+
+- **Keep Sessions For…** (toolbar **⋯** menu): sets how long Claude Code keeps sessions (90 days, 1 year, 2 years or any
+  number), by changing `cleanupPeriodDays` in `~/.claude/settings.json`. Your other settings stay as they are, and the
+  previous file is saved as `settings.json.bak`. If your organization sets this value, it can't be changed here.
+- **Backups** (`claudeSessions.backup`: `pinned` or `all`): copies sessions to `~/.claude-terminal-sessions/backup`, outside
+  Claude Code's folder. After Claude Code deletes a session, it stays in the list marked **💾 backup**, and resuming it puts
+  it back first. **Back Up All Sessions Now** (⋯ menu) makes a one-time copy.
+- Once a day, you're warned about sessions Claude Code will delete within 3 days that have no backup, with **Back Them Up**
+  and **Keep Sessions Longer…** buttons.
+- Backups contain the same data as the sessions themselves. **Delete Session** removes them too.
+
 ### All sessions, everywhere
 - Sessions from **every folder**, newest first
 - Grouped by **Today / Yesterday / Earlier this week / Earlier this month / Older**, or by **folder** (toggle in the toolbar)
@@ -264,6 +277,15 @@ The **Files changed** section of an expanded session lists every file Claude (or
 | **Changed file** | Opens the file | |
 | **Command run** | Shows it in the conversation | Copy, or paste into a terminal (not run until you press Enter) |
 
+### Resume in the Claude Code panel
+Prefer Anthropic's Claude Code extension over a terminal? Right-click a session → **Resume in Claude Code Panel**, or set
+`claudeSessions.resumeIn` to `claudeCodePanel` to make it the default for **Resume**.
+
+- The panel lists sessions of the folder open in the window, so this works for sessions of a folder that's open; others
+  resume in a terminal as before. It also uses a terminal if the Claude Code extension isn't installed.
+- It uses the Claude Code extension's own link (`vscode://anthropic.claude-code/open?session=…`), which isn't documented
+  and could change in a future version. **Fork** always uses a terminal.
+
 ### Fork a session
 Right-click → **Fork Session** (or *Fork session* inside an expanded session) starts a new copy of the conversation with the full
 context (`claude --resume <id> --fork-session`). The original is left untouched, which is handy for trying a different approach.
@@ -384,7 +406,7 @@ Search **Claude Terminal Sessions** in the Extensions panel (it comes from [Open
 **From a `.vsix` file**
 
 ```bash
-code --install-extension claude-terminal-sessions-0.11.2.vsix
+code --install-extension claude-terminal-sessions-0.12.0.vsix
 ```
 
 or in VS Code: **Extensions** panel → `···` menu → **Install from VSIX…**
@@ -405,6 +427,8 @@ Start VS Code from a terminal where the variable is set (e.g. `code .`), so the 
 | `claudeSessions.modelPricing` | `{}` | Override or add model prices in US$ per million tokens |
 | `claudeSessions.notifyNeedsInput` | `true` | Alert when a session starts waiting for your input |
 | `claudeSessions.notifyAgentDone` | `true` | Alert when an agent of a running session finishes |
+| `claudeSessions.resumeIn` | `terminal` | Where **Resume** opens a session: `terminal` or `claudeCodePanel` (Anthropic's Claude Code extension) |
+| `claudeSessions.backup` | `off` | Keep copies of sessions so they survive Claude Code's cleanup: `off`, `pinned` (pinned and followed-up sessions) or `all` |
 | `claudeSessions.autoArchiveDays` | `0` | Hide sessions not used for this many days (`0` = off). Pinned and followed-up sessions are kept |
 
 ## Privacy
@@ -432,9 +456,9 @@ There is no build step and there are no runtime dependencies. The code is plain 
 | `extension.js` | Starts the extension and wires the parts together |
 | `tree.js` | The sidebar: groups, session rows, details, agents |
 | `ui.js` | Shared UI helpers: conversation view, cost and context labels, resume commands |
-| `cmd-*.js`, `alerts.js` | Commands by area (sessions, organize, search, reminders, reports, share, diffs, move) and alerts |
+| `cmd-*.js`, `alerts.js` | Commands by area (sessions, organize, search, reminders, reports, share, diffs, move, keep) and alerts |
 | `sessions.js` | Reading and parsing session files (no VS Code dependency) |
-| `diffs.js`, `move.js` | Rebuilding what a session changed; moving, copying and relinking sessions (no VS Code dependency) |
+| `diffs.js`, `move.js`, `backup.js` | Rebuilding what a session changed; moving, copying and relinking sessions; backups and Claude Code's retention setting (no VS Code dependency) |
 | `share.js`, `running.js`, `followups.js`, `summary.js`, `marks.js`, `search.js`, `usage.js`, `shell.js`, `agents.js`, `notify.js` | Logic tested without VS Code |
 
 CI runs the tests on Linux, Windows and macOS.

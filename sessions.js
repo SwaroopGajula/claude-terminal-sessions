@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const usage = require('./usage');
+const backup = require('./backup');
 
 const { CLAUDE_DIR } = require('./paths');
 const PROJECTS_DIR = path.join(CLAUDE_DIR, 'projects');
@@ -268,6 +269,20 @@ function loadSessions() {
       cache.set(file, { mtimeMs: st.mtimeMs, size: st.size, session });
       if (session) out.push(session);
     }
+  }
+  // Sessions Claude Code deleted but this extension backed up: still listed, restored on resume.
+  for (const file of backup.orphanBackups(new Set(out.map((s) => s.id)))) {
+    seen.add(file);
+    let st;
+    try { st = fs.statSync(file); } catch { continue; }
+    const c = cache.get(file);
+    let session = c && c.mtimeMs === st.mtimeMs && c.size === st.size ? c.session : null;
+    if (!session && !(c && c.mtimeMs === st.mtimeMs)) {
+      session = parseSession(file);
+      if (session) { session.backup = true; session.updated = session.updated || st.mtime; session.created = session.created || st.mtime; }
+      cache.set(file, { mtimeMs: st.mtimeMs, size: st.size, session });
+    }
+    if (session) out.push(session);
   }
   for (const k of cache.keys()) if (!seen.has(k)) cache.delete(k);
   // Names given with "Rename…" (stored by the extension) take precedence over Claude's titles.

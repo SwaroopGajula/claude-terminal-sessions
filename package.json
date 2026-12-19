@@ -2,7 +2,7 @@
   "name": "claude-terminal-sessions",
   "displayName": "Claude Terminal Sessions",
   "description": "Hand a Claude Code session to a teammate to resume, get follow-up reminders and a standup-ready daily summary. Every session from every folder in one sidebar: search, resume, live agents, cost and diffs.",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "publisher": "SwaroopGajula",
   "license": "MIT",
   "repository": {
@@ -274,6 +274,21 @@
         "command": "claudeSessions.relinkFolder",
         "title": "Folder Moved? Relink Sessions\u2026",
         "icon": "$(link)"
+      },
+      {
+        "command": "claudeSessions.resumeInPanel",
+        "title": "Resume in Claude Code Panel",
+        "icon": "$(layout-panel)"
+      },
+      {
+        "command": "claudeSessions.keepSessions",
+        "title": "Claude Sessions: Keep Sessions For\u2026",
+        "icon": "$(history)"
+      },
+      {
+        "command": "claudeSessions.backupNow",
+        "title": "Claude Sessions: Back Up All Sessions Now",
+        "icon": "$(save-all)"
       }
     ],
     "menus": {
@@ -332,6 +347,16 @@
           "command": "claudeSessions.usageReport",
           "when": "view == claudeSessions.list",
           "group": "navigation@0.6"
+        },
+        {
+          "command": "claudeSessions.keepSessions",
+          "when": "view == claudeSessions.list",
+          "group": "2_keep@1"
+        },
+        {
+          "command": "claudeSessions.backupNow",
+          "when": "view == claudeSessions.list",
+          "group": "2_keep@2"
         }
       ],
       "view/item/context": [
@@ -509,6 +534,11 @@
           "command": "claudeSessions.copySession",
           "when": "viewItem =~ /^session( |$)/",
           "group": "7_move@2"
+        },
+        {
+          "command": "claudeSessions.resumeInPanel",
+          "when": "viewItem =~ /^session( |$)/",
+          "group": "1_main@1.1"
         }
       ],
       "commandPalette": [
@@ -627,6 +657,10 @@
         {
           "command": "claudeSessions.relinkFolder",
           "when": "false"
+        },
+        {
+          "command": "claudeSessions.resumeInPanel",
+          "when": "false"
         }
       ]
     },
@@ -702,6 +736,34 @@
           "type": "boolean",
           "default": true,
           "description": "Show an alert when an agent started by a running Claude Code session finishes."
+        },
+        "claudeSessions.resumeIn": {
+          "type": "string",
+          "enum": [
+            "terminal",
+            "claudeCodePanel"
+          ],
+          "enumDescriptions": [
+            "Open a terminal and run claude --resume",
+            "Open the session in Anthropic's Claude Code extension panel (falls back to a terminal if that extension isn't installed or the session's folder isn't open in this window)"
+          ],
+          "default": "terminal",
+          "description": "Where Resume opens a session. Fork always uses a terminal."
+        },
+        "claudeSessions.backup": {
+          "type": "string",
+          "enum": [
+            "off",
+            "pinned",
+            "all"
+          ],
+          "enumDescriptions": [
+            "No backups",
+            "Back up pinned sessions and sessions with a follow-up",
+            "Back up every session"
+          ],
+          "default": "off",
+          "markdownDescription": "Keep copies of sessions in `~/.claude-terminal-sessions/backup`, so they stay listed and resumable after Claude Code deletes them (it deletes sessions older than `cleanupPeriodDays`, 30 days by default). Copies contain the same data as the originals."
         }
       }
     },

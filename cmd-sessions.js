@@ -32,7 +32,7 @@ module.exports = function register(app) {
     provider._em.fire();
   });
 
-  reg('claudeSessions.resume', async (arg) => {
+  const resume = async (arg, where) => {
     const s = sessionFrom(arg, provider, view);
     if (!s) return;
     provider.refreshRunning();
@@ -47,8 +47,10 @@ module.exports = function register(app) {
       if (choice === 'Fork Instead') { launch(s, { fork: true }); return; }
       if (choice !== 'Resume Anyway') return;
     }
-    launch(s);
-  });
+    launch(s, { where });
+  };
+  reg('claudeSessions.resume', (arg) => resume(arg));
+  reg('claudeSessions.resumeInPanel', (arg) => resume(arg, 'claudeCodePanel'));
 
   reg('claudeSessions.fork', (arg) => {
     const s = sessionFrom(arg, provider, view);

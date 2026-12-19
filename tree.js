@@ -229,6 +229,7 @@ class SessionsProvider {
     if (m.note) parts.push(`📝 ${truncate(m.note, 40)}`);
     const missing = !fs.existsSync(s.cwd);
     if (missing) parts.push('⚠ folder missing');
+    if (s.backup) parts.push('💾 backup');
     const u = s.usage ? usageSummary([s]) : null;
     if (u && showCost() && u.cost >= 0.01) parts.push(usage.formatCost(u.cost));
     it.description = parts.join(' · ');
@@ -251,6 +252,7 @@ class SessionsProvider {
     const md = new vscode.MarkdownString(undefined, true);
     md.isTrusted = false;
     md.appendMarkdown(`**${mdEscape(s.title)}**\n\n`);
+    if (s.backup) md.appendMarkdown('_Claude Code deleted this session after its retention period. This is the copy this extension kept; resuming restores it._\n\n');
     if (s.baseTitle && s.title !== s.baseTitle) md.appendMarkdown(`_Renamed. Claude's title: ${mdEscape(s.baseTitle)}_\n\n`);
     const desc = s.firstPrompt && s.firstPrompt !== s.title ? s.firstPrompt : '';
     if (desc) md.appendMarkdown(`${mdEscape(truncate(desc, 400))}\n\n`);
