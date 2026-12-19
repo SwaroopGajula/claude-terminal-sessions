@@ -3,6 +3,8 @@
 ## 0.12.0
 - **Keep sessions longer.** *Keep Sessions For…* changes how long Claude Code keeps sessions (`cleanupPeriodDays`, 30 days by default), keeping your other settings. A daily warning lists sessions about to be deleted.
 - **Backups** (`claudeSessions.backup`: pinned or all sessions) copy sessions outside Claude Code's folder. Sessions Claude Code deleted stay listed (💾 backup) and are restored when resumed. *Back Up All Sessions Now* makes a one-time copy; *Delete Session* removes backups too.
+- **Keep This Session** (right-click) keeps a single session after Claude Code's cleanup, shown as 🔒 kept. The daily warning offers *Keep Them* for sessions about to be deleted.
+- **Archive instead of delete** (`claudeSessions.archiveExpiringSessions`): sessions about to be deleted by Claude Code are backed up and moved to the Archived group automatically.
 - **Resume in Claude Code Panel** (right-click, or `claudeSessions.resumeIn`) opens a session in Anthropic's Claude Code extension instead of a terminal, falling back to a terminal when that isn't possible.
 
 ## 0.11.2

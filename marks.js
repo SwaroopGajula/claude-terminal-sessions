@@ -1,7 +1,7 @@
 // Pins, notes, labels and archive state for sessions. Pure (no vscode dependency).
 // Stored by the extension (never in Claude's files) as { [sessionId]: { name, pinned, note, labels, archivedAt } }.
 
-const EMPTY = (m) => !m.name && !m.pinned && !m.note && !(m.labels && m.labels.length) && !m.archivedAt && !m.unarchivedAt;
+const EMPTY = (m) => !m.keep && !m.name && !m.pinned && !m.note && !(m.labels && m.labels.length) && !m.archivedAt && !m.unarchivedAt;
 
 // Returns a new map with `patch` merged into the session's entry; empty entries are removed.
 function update(map, id, patch) {

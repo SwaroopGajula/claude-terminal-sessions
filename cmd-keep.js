@@ -6,7 +6,8 @@ const { truncate } = require('./sessions');
 const WARNED_KEY = 'claudeSessions.deletionWarnedOn';
 
 module.exports = function register(app) {
-  const { context, provider, reg } = app;
+  const { context, provider, view, reg, patchMarks, many } = app;
+  const { sessionsFrom } = require('./ui');
   const cfg = () => vscode.workspace.getConfiguration('claudeSessions');
   const isKept = (s, m) => (m[s.id] && m[s.id].pinned) || !!provider.followups()[s.id];
 
@@ -14,7 +15,7 @@ module.exports = function register(app) {
   const runBackup = (list) => {
     const mode = cfg().get('backup', 'off');
     const m = provider.marks();
-    const chosen = list || (mode === 'all' ? provider.allSessions() : mode === 'pinned' ? provider.allSessions().filter((s) => isKept(s, m)) : []);
+    const chosen = list || provider.allSessions().filter((s) => mode === 'all' || (m[s.id] && m[s.id].keep) || (mode === 'pinned' && isKept(s, m)));
     let n = 0;
     for (const s of chosen) {
       if (s.backup) continue; // already only a backup
@@ -50,30 +51,57 @@ module.exports = function register(app) {
     }
   });
 
+  // Per session: keep it even after Claude Code's retention period (backed up now and whenever it changes).
+  reg('claudeSessions.keepSession', async (arg, sel) => {
+    const list = sessionsFrom(arg, sel, provider, view);
+    if (!list.length) return;
+    await patchMarks(list, { keep: true });
+    runBackup(list);
+    vscode.window.showInformationMessage(`${many(list)} will be kept after Claude Code's cleanup: backed up now, and again whenever ${list.length === 1 ? 'it changes' : 'they change'}.`);
+  });
+  reg('claudeSessions.unkeepSession', async (arg, sel) => {
+    await patchMarks(sessionsFrom(arg, sel, provider, view), { keep: false });
+  });
+
   reg('claudeSessions.backupNow', () => {
     const n = runBackup(provider.allSessions());
     vscode.window.showInformationMessage(`Backed up ${n} session${n === 1 ? '' : 's'} to ${backup.BACKUP_DIR}${n ? '' : ' (all backups were up to date)'}.`);
   });
 
-  // Once a day: warn about sessions Claude Code is about to delete that have no backup.
+  const dueSoon = () => backup.dueForDeletion(provider.allSessions(), backup.retention().days, { hasBackup: (s) => require('fs').existsSync(backup.backupFileFor(s)) });
+
+  // With claudeSessions.archiveExpiringSessions on: sessions about to be deleted are kept and moved to the Archive.
+  const archiveExpiring = async () => {
+    if (!cfg().get('archiveExpiringSessions', false)) return 0;
+    const due = dueSoon();
+    if (!due.length) return 0;
+    await patchMarks(due, { keep: true, archivedAt: Date.now(), pinned: false });
+    runBackup(due);
+    vscode.window.setStatusBarMessage(`Archived ${many(due)} before Claude Code's cleanup`, 6000);
+    return due.length;
+  };
+
+  // Once a day: warn about sessions Claude Code is about to delete that aren't kept.
   const warnDue = async () => {
+    if (cfg().get('archiveExpiringSessions', false)) return; // handled automatically
     const today = new Date().toDateString();
     if (context.globalState.get(WARNED_KEY) === today) return;
     const { days } = backup.retention();
-    const due = backup.dueForDeletion(provider.allSessions(), days, { hasBackup: (s) => require('fs').existsSync(backup.backupFileFor(s)) });
+    const due = dueSoon();
     if (!due.length) return;
     await context.globalState.update(WARNED_KEY, today);
     const pick = await vscode.window.showWarningMessage(
       `Claude Code will delete ${due.length} session${due.length === 1 ? '' : 's'} within 3 days (it keeps them ${days} days), e.g. "${truncate(due[0].title, 40)}".`,
-      'Back Them Up', 'Keep Sessions Longer…');
-    if (pick === 'Back Them Up') {
-      const n = runBackup(due);
-      vscode.window.showInformationMessage(`Backed up ${n} session${n === 1 ? '' : 's'}. They stay in the list after Claude Code deletes them.`);
-    }
+      'Keep Them', 'Archive Automatically', 'Keep Sessions Longer…');
+    if (pick === 'Keep Them') vscode.commands.executeCommand('claudeSessions.keepSession', { s: due[0] }, due.map((s) => ({ kind: 'session', s })));
     if (pick === 'Keep Sessions Longer…') vscode.commands.executeCommand('claudeSessions.keepSessions');
+    if (pick === 'Archive Automatically') {
+      await cfg().update('archiveExpiringSessions', true, vscode.ConfigurationTarget.Global);
+      await archiveExpiring();
+    }
   };
 
-  const tick = () => { runBackup(); warnDue(); };
+  const tick = async () => { await archiveExpiring(); runBackup(); warnDue(); };
   const first = setTimeout(tick, 15000);
   const hourly = setInterval(tick, 60 * 60 * 1000);
   context.subscriptions.push({ dispose: () => { clearTimeout(first); clearInterval(hourly); } });

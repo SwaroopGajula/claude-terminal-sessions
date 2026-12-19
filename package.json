@@ -289,6 +289,16 @@
         "command": "claudeSessions.backupNow",
         "title": "Claude Sessions: Back Up All Sessions Now",
         "icon": "$(save-all)"
+      },
+      {
+        "command": "claudeSessions.keepSession",
+        "title": "Keep This Session (survive Claude Code's cleanup)",
+        "icon": "$(lock)"
+      },
+      {
+        "command": "claudeSessions.unkeepSession",
+        "title": "Stop Keeping This Session",
+        "icon": "$(unlock)"
       }
     ],
     "menus": {
@@ -539,6 +549,16 @@
           "command": "claudeSessions.resumeInPanel",
           "when": "viewItem =~ /^session( |$)/",
           "group": "1_main@1.1"
+        },
+        {
+          "command": "claudeSessions.keepSession",
+          "when": "viewItem =~ /^session( |$)/ && viewItem =~ /^(?!.*\\bkept\\b)/",
+          "group": "6_archive@0"
+        },
+        {
+          "command": "claudeSessions.unkeepSession",
+          "when": "viewItem =~ /^session .*\\bkept\\b/",
+          "group": "6_archive@0"
         }
       ],
       "commandPalette": [
@@ -661,6 +681,14 @@
         {
           "command": "claudeSessions.resumeInPanel",
           "when": "false"
+        },
+        {
+          "command": "claudeSessions.keepSession",
+          "when": "false"
+        },
+        {
+          "command": "claudeSessions.unkeepSession",
+          "when": "false"
         }
       ]
     },
@@ -764,6 +792,11 @@
           ],
           "default": "off",
           "markdownDescription": "Keep copies of sessions in `~/.claude-terminal-sessions/backup`, so they stay listed and resumable after Claude Code deletes them (it deletes sessions older than `cleanupPeriodDays`, 30 days by default). Copies contain the same data as the originals."
+        },
+        "claudeSessions.archiveExpiringSessions": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Instead of letting Claude Code delete old sessions, move sessions that are within 3 days of deletion to the **Archive** and keep a backup of them (in `~/.claude-terminal-sessions/backup`). They stay resumable; resuming brings them back."
         }
       }
     },

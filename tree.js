@@ -230,6 +230,7 @@ class SessionsProvider {
     const missing = !fs.existsSync(s.cwd);
     if (missing) parts.push('⚠ folder missing');
     if (s.backup) parts.push('💾 backup');
+    else if (m.keep) parts.push('🔒 kept');
     const u = s.usage ? usageSummary([s]) : null;
     if (u && showCost() && u.cost >= 0.01) parts.push(usage.formatCost(u.cost));
     it.description = parts.join(' · ');
@@ -247,11 +248,12 @@ class SessionsProvider {
       it.iconPath = new vscode.ThemeIcon('comment-discussion');
     }
     // "session" plus flags; menus match with regexes such as /^session( |$)/ and / pinned( |$)/
-    it.contextValue = ['session', fu && 'fu', m.pinned && 'pinned', archived && 'archived', m.labels && 'labeled', m.note && 'noted', missing && 'missing'].filter(Boolean).join(' ');
+    it.contextValue = ['session', fu && 'fu', m.pinned && 'pinned', archived && 'archived', m.labels && 'labeled', m.note && 'noted', missing && 'missing', m.keep && 'kept'].filter(Boolean).join(' ');
 
     const md = new vscode.MarkdownString(undefined, true);
     md.isTrusted = false;
     md.appendMarkdown(`**${mdEscape(s.title)}**\n\n`);
+    if (m.keep && !s.backup) md.appendMarkdown('_🔒 Kept: backed up, so it stays after Claude Code\'s cleanup._\n\n');
     if (s.backup) md.appendMarkdown('_Claude Code deleted this session after its retention period. This is the copy this extension kept; resuming restores it._\n\n');
     if (s.baseTitle && s.title !== s.baseTitle) md.appendMarkdown(`_Renamed. Claude's title: ${mdEscape(s.baseTitle)}_\n\n`);
     const desc = s.firstPrompt && s.firstPrompt !== s.title ? s.firstPrompt : '';

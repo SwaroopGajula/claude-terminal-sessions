@@ -148,8 +148,13 @@ Claude Code deletes sessions it hasn't used for `cleanupPeriodDays` (30 days by 
 - **Backups** (`claudeSessions.backup`: `pinned` or `all`): copies sessions to `~/.claude-terminal-sessions/backup`, outside
   Claude Code's folder. After Claude Code deletes a session, it stays in the list marked **💾 backup**, and resuming it puts
   it back first. **Back Up All Sessions Now** (⋯ menu) makes a one-time copy.
-- Once a day, you're warned about sessions Claude Code will delete within 3 days that have no backup, with **Back Them Up**
-  and **Keep Sessions Longer…** buttons.
+- **Archive instead of delete** (`claudeSessions.archiveExpiringSessions`, off by default): when on, sessions within 3 days
+  of Claude Code's deletion are backed up and moved to the **Archived** group instead of disappearing. Resuming one puts
+  it back and brings it out of the archive.
+- **Keep This Session** (right-click): keeps just that session, whatever the backup setting. It's backed up now and again
+  whenever it changes, and shows **🔒 kept**. **Stop Keeping This Session** turns it off.
+- Once a day, you're warned about sessions Claude Code will delete within 3 days that aren't kept, with **Keep Them**,
+  **Archive Automatically** and **Keep Sessions Longer…** buttons.
 - Backups contain the same data as the sessions themselves. **Delete Session** removes them too.
 
 ### All sessions, everywhere
@@ -429,6 +434,7 @@ Start VS Code from a terminal where the variable is set (e.g. `code .`), so the 
 | `claudeSessions.notifyAgentDone` | `true` | Alert when an agent of a running session finishes |
 | `claudeSessions.resumeIn` | `terminal` | Where **Resume** opens a session: `terminal` or `claudeCodePanel` (Anthropic's Claude Code extension) |
 | `claudeSessions.backup` | `off` | Keep copies of sessions so they survive Claude Code's cleanup: `off`, `pinned` (pinned and followed-up sessions) or `all` |
+| `claudeSessions.archiveExpiringSessions` | `false` | Move sessions about to be deleted by Claude Code to the Archive (with a backup) instead |
 | `claudeSessions.autoArchiveDays` | `0` | Hide sessions not used for this many days (`0` = off). Pinned and followed-up sessions are kept |
 
 ## Privacy
